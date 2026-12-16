@@ -389,7 +389,10 @@ async function enterDisplay() {
   window.__displayPoll = setInterval(async () => {
     try {
       const r = await fetch('/api/state');
-      latestState = await r.json();
+      if (!r.ok) return;
+      const nextState = await r.json();
+      if (JSON.stringify(nextState) === JSON.stringify(latestState)) return;
+      latestState = nextState;
       if (session && session.role === 'display') renderDisplay();
     } catch (e) {}
   }, 2000);
@@ -407,6 +410,36 @@ function backToRoleSelect() {
   setRoleBg(true);
   setVoterBg(false);
   renderRoleSelect();
+}
+
+function renderVotedListItems(votedList) {
+  if (!votedList.length) return '<div class="empty">Chưa có người nào tham gia.</div>';
+  return votedList.map(item => {
+    const pillClass = item.choice === 'yes' ? 'yes' : (item.choice === 'no' ? 'no' : 'blank');
+    const pillLabel = item.choice === 'yes' ? 'Đồng ý' : (item.choice === 'no' ? 'Không đồng ý' : 'Không tham gia biểu quyết');
+    return `
+      <div class="vote-list-item">
+        <div class="vote-list-name">${escapeHtml(item.name)}</div>
+        <div class="vote-list-meta">
+          <span class="vote-pill ${pillClass}">${pillLabel}</span>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderUnvotedListItems(unvotedList) {
+  if (!unvotedList.length) return '<div class="empty">Tất cả đã tham gia.</div>';
+  return unvotedList.map(item => `<div class="vote-list-item"><div class="vote-list-name">${escapeHtml(item.name)}</div></div>`).join('');
+}
+
+function renderVoteStatusPanel(title, count, itemsHtml, extraClass = '') {
+  return `
+    <div class="${extraClass}">
+      <h3><span class="admin-vote-list-title">${title}</span><span class="vote-count">${count}</span></h3>
+      <div class="vote-list">${itemsHtml}</div>
+    </div>
+  `;
 }
 
 // ---------------- ADMIN VIEW ----------------
@@ -476,25 +509,8 @@ function renderAdmin() {
         <div class="total-line">TỔNG SỐ NGƯỜI THAM GIA BIỂU QUYẾT: ${tally.total}</div>
         <div class="total-line" style="margin-top:8px;">TỶ LỆ ĐỒNG Ý: ${tally.total > 0 ? `${yesPct}%` : '0%'} trên tổng số người tham gia biểu quyết</div>
         <div class="admin-vote-lists">
-          <div class="admin-vote-list">
-            <h3><span class="admin-vote-list-title">Người đã hoàn thành tham gia biểu quyết</span><span class="vote-count">${votedList.length}</span></h3>
-            <div class="vote-list">
-              ${votedList.length ? votedList.map(item => `
-                <div class="vote-list-item">
-                  <div class="vote-list-name">${escapeHtml(item.name)}</div>
-                  <div class="vote-list-meta">
-                    <span class="vote-pill ${item.choice === 'yes' ? 'yes' : (item.choice === 'no' ? 'no' : 'blank')}">${item.choice === 'yes' ? 'Đồng ý' : (item.choice === 'no' ? 'Không đồng ý' : 'Không tham gia biểu quyết')}</span>
-                  </div>
-                </div>
-              `).join('') : '<div class="empty">Chưa có người nào tham gia.</div>'}
-            </div>
-          </div>
-          <div class="admin-vote-list">
-            <h3><span class="admin-vote-list-title">Người chưa tham gia biểu quyết</span><span class="vote-count">${unvotedList.length}</span></h3>
-            <div class="vote-list">
-              ${unvotedList.length ? unvotedList.map(item => `<div class="vote-list-item"><div class="vote-list-name">${escapeHtml(item.name)}</div></div>`).join('') : '<div class="empty">Tất cả đã tham gia.</div>'}
-            </div>
-          </div>
+          ${renderVoteStatusPanel('Người đã hoàn thành tham gia biểu quyết', votedList.length, renderVotedListItems(votedList), 'admin-vote-list')}
+          ${renderVoteStatusPanel('Người chưa tham gia biểu quyết', unvotedList.length, renderUnvotedListItems(unvotedList), 'admin-vote-list')}
           <div class="admin-vote-list voter-management">
             <h3><span class="admin-vote-list-title">Quản lý danh sách người biểu quyết</span><span class="vote-count">${allVoters.length}</span></h3>
             <div class="voter-management-list">
@@ -707,12 +723,21 @@ function renderVoter() {
 // ---------------- DISPLAY VIEW ----------------
 function renderDisplay() {
   clearInterval(window.__voteTimer);
+  setDisplayBg(true);
+  setRoleBg(false);
+  setAdminBg(false);
+  setVoterBg(false);
+  const votedScrollTop = document.querySelector('.display-voted-card .vote-list')?.scrollTop || 0;
+  const unvotedScrollTop = document.querySelector('.display-unvoted-card .vote-list')?.scrollTop || 0;
   const doc = latestState.currentDoc;
   const tally = latestState.tally || { yes: 0, no: 0, blank: 0, total: 0 };
+  const votedList = latestState.votedList || [];
+  const unvotedList = latestState.unvotedList || [];
   const percentOfParticipants = value => tally.total > 0 ? `${((value / tally.total) * 100).toFixed(2)}%` : '0.00%';
   app.innerHTML = `
     <div class="topbar"><span>MÀN HÌNH <span class="who">KẾT QUẢ</span></span><span class="link-back" id="back">← Đổi vai trò</span></div>
     <div class="display-layout">
+      ${renderVoteStatusPanel('Người đã hoàn thành tham gia biểu quyết', votedList.length, renderVotedListItems(votedList), 'card panel display-side-card display-voted-card')}
       <div class="card panel display-result-card">
         <div class="display-card-title">Biểu Quyết</div>
         <h2>${doc ? escapeHtml(doc.title) : 'Chưa có Nghị quyết nào đang biểu quyết'}</h2>
@@ -728,8 +753,13 @@ function renderDisplay() {
         </div>
         ${doc && doc.status === 'closed' ? `<div class="display-final-result">${tally.yes > tally.no ? 'THÔNG QUA' : (tally.yes === tally.no ? 'HOÀ' : 'KHÔNG QUA')}</div>` : ''}
       </div>
+      ${renderVoteStatusPanel('Người chưa tham gia biểu quyết', unvotedList.length, renderUnvotedListItems(unvotedList), 'card panel display-side-card display-unvoted-card')}
     </div>
   `;
+  const newVotedListEl = document.querySelector('.display-voted-card .vote-list');
+  const newUnvotedListEl = document.querySelector('.display-unvoted-card .vote-list');
+  if (newVotedListEl) newVotedListEl.scrollTop = votedScrollTop;
+  if (newUnvotedListEl) newUnvotedListEl.scrollTop = unvotedScrollTop;
   document.getElementById('back').onclick = backToRoleSelect;
   if (doc && doc.status === 'open') startVoteTimer(doc.startedAt || doc.createdAt);
 }

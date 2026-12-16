@@ -60,6 +60,7 @@ body{
   background: url('./assets/display-bg.jpg') center/cover no-repeat fixed !important;
   color: #efece6; /* ensure readable text on image */
 }
+.display-bg #app { max-width: 1620px; width: 100%; margin: 0 auto; }
 .display-bg .card { background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.08); }
 
 .wrap{max-width:960px;margin:0 auto;}
@@ -115,26 +116,13 @@ h1.title{font-family:'Playfair Display',serif;font-weight:900;color:#EFE7D2;text
 .voter-add-form .err{min-height:0;}
 .display-layout{
   display:grid;
-  grid-template-columns:minmax(0,1fr);
-  gap:20px;
+  grid-template-columns:minmax(240px,1fr) minmax(460px,2.15fr) minmax(240px,1fr);
+  gap:18px;
   align-items:stretch;
   box-sizing:border-box;
-  /*
-   * Centering logic:
-   * - width:100vw spans the full viewport (not capped at 1400px)
-   * - negative margins escape .wrap's 960px constraint
-   * - padding-left = padding-right = max(16px, (100vw - 1400px) / 2)
-   *   → at 1920px: (1920-1400)/2 = 260px each side → perfectly centered
-   *   → at <1432px: falls back to 16px each side
-   */
-  width:100vw;
-  margin-top:28px;
-  margin-left:calc(-50vw + 50%);
-  margin-right:calc(-50vw + 50%);
-  padding-left:max(16px, calc(50vw - 700px));
-  padding-right:max(16px, calc(50vw - 700px));
+  width:100%;
+  margin-top:24px;
 }
-@media (max-width:900px){.display-layout{grid-template-columns:1fr;}}
 /* All grid items must be able to shrink below their content size */
 .display-layout > *{
   min-width:0;
@@ -167,30 +155,47 @@ h1.title{font-family:'Playfair Display',serif;font-weight:900;color:#EFE7D2;text
   font-family:'Lora',serif;
   font-weight:700;
 }
-.display-card-title{font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:#000000;margin-bottom:12px;}
-.display-doc-content{font-size:16px;color:#000000;line-height:1.65;margin:0 0 16px 0;}
-.display-result-card{max-width:1180px;width:100%;margin:0 auto;padding:34px 42px;background:rgba(255,255,255,0.48)!important;border-color:rgba(255,255,255,0.22)!important;box-shadow:0 14px 30px rgba(0,0,0,0.12);}
+.display-card-title{font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:#000000;margin-bottom:8px;}
+.display-doc-content{font-size:14.5px;color:#000000;line-height:1.55;margin:0 0 10px 0;}
+.display-result-card{width:100%;max-width:none;margin:0;padding:22px 24px;background:rgba(255,255,255,0.48)!important;border-color:rgba(255,255,255,0.22)!important;box-shadow:0 14px 30px rgba(0,0,0,0.12);}
 .display-result-card::before{border-color:rgba(255,255,255,0.12);}
-.display-result-card h2{font-family:'Lora',serif;font-weight:700;}
-.display-result-table{margin-top:20px;border:2px solid #1d477f;background:#073b82;color:#fff;}
-.display-result-row{display:grid;grid-template-columns:2fr 1fr 1fr;align-items:center;min-height:74px;border-bottom:2px solid rgba(255,255,255,.9);}
+.display-result-card h2{font-family:'Lora',serif;font-weight:700;font-size:clamp(20px,1.8vw,26px);margin-bottom:8px;}
+.display-result-card .desc{font-size:14px;margin-bottom:12px;}
+.display-result-table{margin-top:10px;border:2px solid #1d477f;background:#073b82;color:#fff;}
+.display-result-row{display:grid;grid-template-columns:2fr 1fr 1fr;align-items:center;min-height:58px;border-bottom:2px solid rgba(255,255,255,.9);}
 .display-result-row:last-child{border-bottom:none;}
-.display-result-header-row{grid-template-columns:1fr;background:linear-gradient(180deg,#21d34a 0%,#1cb64a 100%);border-bottom:3px solid rgba(255,215,102,.9);min-height:82px;}
-.display-result-header-label{display:flex;align-items:center;justify-content:center;font-family:'Lora',serif;font-size:clamp(23px,3vw,44px);letter-spacing:.08em;text-transform:uppercase;color:#fff;text-align:center;font-weight:700;padding:18px 12px;}
+.display-result-header-row{grid-template-columns:1fr;background:linear-gradient(180deg,#21d34a 0%,#1cb64a 100%);border-bottom:3px solid rgba(255,215,102,.9);min-height:64px;}
+.display-result-header-label{display:flex;align-items:center;justify-content:center;font-family:'Lora',serif;font-size:clamp(20px,2vw,32px);letter-spacing:.08em;text-transform:uppercase;color:#fff;text-align:center;font-weight:700;padding:12px 10px;}
 .participants-row{grid-template-columns:2fr 2fr;}
-.display-result-label,.display-result-number,.display-result-percent{padding:14px 22px;}
-.display-result-label{font-family:'Lora',serif;font-size:clamp(17px,2.2vw,28px);letter-spacing:.03em;}
-.display-result-number,.display-result-percent{border-left:2px solid rgba(255,255,255,.9);font-family:'JetBrains Mono',monospace;font-size:clamp(19px,2.7vw,34px);text-align:center;white-space:nowrap;}
+.display-result-label,.display-result-number,.display-result-percent{padding:10px 14px;}
+.display-result-label{font-family:'Lora',serif;font-size:clamp(14px,1.4vw,21px);letter-spacing:.03em;}
+.display-result-number,.display-result-percent{border-left:2px solid rgba(255,255,255,.9);font-family:'JetBrains Mono',monospace;font-size:clamp(16px,1.7vw,26px);text-align:center;white-space:nowrap;}
 .timer-row{grid-template-columns:2fr 2fr;}
-.timer-row .display-result-value{padding:14px 22px;border-left:2px solid rgba(255,255,255,.9);font-family:'JetBrains Mono',monospace;font-size:clamp(25px,3.4vw,46px);text-align:center;letter-spacing:.05em;white-space:nowrap;}
-.display-final-result{margin:20px auto 0;padding:10px 20px;border:2px solid var(--green-deep);color:var(--green-deep);font-family:'JetBrains Mono',monospace;font-size:18px;text-align:center;letter-spacing:.12em;max-width:260px;}
+.timer-row .display-result-value{padding:10px 14px;border-left:2px solid rgba(255,255,255,.9);font-family:'JetBrains Mono',monospace;font-size:clamp(20px,2.2vw,34px);text-align:center;letter-spacing:.05em;white-space:nowrap;}
+.display-final-result{margin:16px auto 0;padding:8px 18px;border:2px solid var(--green-deep);color:var(--green-deep);font-family:'JetBrains Mono',monospace;font-size:16px;text-align:center;letter-spacing:.12em;max-width:240px;}
+.display-side-card{padding:20px 18px;background:rgba(255,255,255,0.58)!important;border-color:rgba(255,255,255,0.28)!important;box-shadow:0 14px 30px rgba(0,0,0,0.12);}
+.display-side-card::before{border-color:rgba(255,255,255,0.16);}
+.display-side-card h3{display:flex;align-items:center;justify-content:space-between;gap:8px;font-family:'Playfair Display',serif;font-size:17px;color:var(--ink);margin:0 0 12px;padding-bottom:10px;border-bottom:1px solid rgba(154,123,59,0.28);line-height:1.3;}
+.display-side-card .vote-count{flex:0 0 auto;white-space:nowrap;}
+.display-side-card .vote-list{flex:1 1 auto;min-height:0;max-height:460px;overflow-y:auto;overflow-x:hidden;padding-right:6px;gap:8px;}
+.display-side-card .vote-list::-webkit-scrollbar{width:6px;}
+.display-side-card .vote-list::-webkit-scrollbar-thumb{background:rgba(36,31,22,0.2);border-radius:999px;}
+.display-side-card .vote-list::-webkit-scrollbar-track{background:transparent;}
+.display-side-card .vote-list-item{padding:10px 12px;min-height:42px;background:rgba(255,253,248,0.92);gap:8px;flex-wrap:wrap;}
+.display-side-card .vote-list-name{font-size:13px;flex:1 1 120px;white-space:normal;word-break:normal;overflow-wrap:break-word;overflow:visible;text-overflow:clip;}
+.display-side-card .vote-list-meta{flex:0 0 auto;margin-left:auto;}
+@media (max-width:1080px){
+  .display-layout{grid-template-columns:1fr 1fr;}
+  .display-result-card{grid-column:1 / -1;order:-1;}
+  .display-side-card .vote-list{max-height:320px;}
+}
 @media (max-width:780px){
-  .display-result-card{padding:26px 16px;}
-  .display-result-row{grid-template-columns:2fr 1fr 1fr;}
-  .display-result-label,.display-result-number,.display-result-percent,.timer-row .display-result-value{padding:12px 8px;}
-  .display-result-label{font-size:15px;}
-  .display-result-number,.display-result-percent{font-size:18px;}
-  .timer-row .display-result-value{font-size:24px;}
+  .display-layout{grid-template-columns:1fr;}
+  .display-result-card{padding:20px 14px;}
+  .display-result-label,.display-result-number,.display-result-percent,.timer-row .display-result-value{padding:10px 8px;}
+  .display-result-label{font-size:14px;}
+  .display-result-number,.display-result-percent{font-size:17px;}
+  .timer-row .display-result-value{font-size:22px;}
 }
 .panel .desc{font-size:15px;color:#6b6250;margin-bottom:20px;}
 .tally-wrap .tally-nums{gap:18px;}
