@@ -5,7 +5,7 @@ const path = require('path');
 
 const BASE = 'http://localhost:3000';
 const DATA_DIR = process.env.DATA_DIR || 'tmpdata';
-const VOTER_NAME = process.env.TEST_VOTER_NAME || 'Test Voter';
+const VOTER_NAME = process.env.TEST_VOTER_NAME || 'Nguyễn Văn A';
 const VOTER_PIN = process.env.TEST_VOTER_PIN || '1234';
 
 async function main() {
