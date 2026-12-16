@@ -159,7 +159,7 @@ h1.title{font-family:'Playfair Display',serif;font-weight:900;color:#EFE7D2;text
 .display-doc-content{font-size:14.5px;color:#000000;line-height:1.55;margin:0 0 10px 0;}
 .display-result-card{width:100%;max-width:none;margin:0;padding:22px 24px;background:rgba(255,255,255,0.48)!important;border-color:rgba(255,255,255,0.22)!important;box-shadow:0 14px 30px rgba(0,0,0,0.12);}
 .display-result-card::before{border-color:rgba(255,255,255,0.12);}
-.display-result-card h2{font-family:'Lora',serif;font-weight:700;font-size:clamp(20px,1.8vw,26px);margin-bottom:8px;}
+.display-result-card h2{font-family:'Lora',serif;font-weight:700;font-size:18px;margin-bottom:8px;}
 .display-result-card .desc{font-size:14px;margin-bottom:12px;}
 .display-result-table{margin-top:10px;border:2px solid #1d477f;background:#073b82;color:#fff;}
 .display-result-row{display:grid;grid-template-columns:2fr 1fr 1fr;align-items:center;min-height:58px;border-bottom:2px solid rgba(255,255,255,.9);}
@@ -185,11 +185,14 @@ h1.title{font-family:'Playfair Display',serif;font-weight:900;color:#EFE7D2;text
 .display-side-card .vote-list-name{font-size:13px;flex:1 1 120px;white-space:normal;word-break:normal;overflow-wrap:break-word;overflow:visible;text-overflow:clip;}
 .display-side-card .vote-list-meta{flex:0 0 auto;margin-left:auto;}
 @media (max-width:1080px){
-  .display-layout{grid-template-columns:1fr 1fr;}
-  .display-result-card{grid-column:1 / -1;order:-1;}
+  .display-layout{grid-template-columns:minmax(120px,.9fr) minmax(0,2fr) minmax(120px,.9fr);gap:12px;}
+  .display-side-card{padding:14px 12px;}
+  .display-side-card h3{font-size:14px;}
   .display-side-card .vote-list{max-height:320px;}
+  .display-side-card .vote-list-item{padding:8px;}
+  .display-side-card .vote-list-name{flex-basis:80px;}
 }
-@media (max-width:780px){
+@media (max-width:620px){
   .display-layout{grid-template-columns:1fr;}
   .display-result-card{padding:20px 14px;}
   .display-result-label,.display-result-number,.display-result-percent,.timer-row .display-result-value{padding:10px 8px;}

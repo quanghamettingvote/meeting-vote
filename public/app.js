@@ -378,6 +378,7 @@ async function enterDisplay() {
   } catch (e) {}
   session = { role: 'display', name: 'Màn hình' };
   socket = null;
+  window.scrollTo(0, 0);
   setDisplayBg(true);
   renderDisplay();
   if (supabaseConfig) {
