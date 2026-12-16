@@ -103,6 +103,16 @@ h1.title{font-family:'Playfair Display',serif;font-weight:900;color:#EFE7D2;text
 .admin-vote-list:last-child .vote-list{max-height:180px;}
 .admin-vote-list .vote-list-item{padding:10px 12px;}
 .admin-vote-list .vote-list-name{font-size:13px;}
+.voter-management{padding-top:14px;}
+.voter-management-list{display:flex;flex-direction:column;gap:8px;max-height:170px;overflow-y:auto;padding-right:4px;}
+.voter-management-item{min-height:40px;padding:7px 9px;}
+.voter-management-item .btn{flex:0 0 auto;}
+.voter-add-form{margin-top:14px;}
+.voter-add-form label{margin-top:10px;}
+.voter-add-row{display:flex;gap:8px;align-items:stretch;}
+.voter-add-row input{min-width:0;}
+.voter-add-row .btn{flex:0 0 auto;}
+.voter-add-form .err{min-height:0;}
 .display-layout{
   display:grid;
   grid-template-columns:minmax(0,1fr);

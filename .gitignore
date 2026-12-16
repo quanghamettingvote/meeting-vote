@@ -6,6 +6,9 @@ npm-debug.log
 dist/
 .vercel
 .env*
+config/voters.json
+data/*.json
+data/*.bak
 supabase/.temp/
 !.env.supabase.example
 !.env.supabase-function.example

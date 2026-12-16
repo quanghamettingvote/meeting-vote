@@ -5,10 +5,12 @@ const path = require('path');
 
 const BASE = 'http://localhost:3000';
 const DATA_DIR = process.env.DATA_DIR || 'tmpdata';
+const VOTER_NAME = process.env.TEST_VOTER_NAME || 'Test Voter';
+const VOTER_PIN = process.env.TEST_VOTER_PIN || '1234';
 
 async function main() {
   try {
-    const login = await axios.post(`${BASE}/api/login/voter`, { name: 'Hoàng Trung Kiên', pin: '1001' });
+    const login = await axios.post(`${BASE}/api/login/voter`, { name: VOTER_NAME, pin: VOTER_PIN });
     const token = login.data && login.data.token;
     if (!token) throw new Error('No token from voter login');
     console.log('Voter token acquired');

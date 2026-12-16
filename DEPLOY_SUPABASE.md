@@ -5,6 +5,10 @@ văn và xuất Excel. Edge Function xử lý API; Supabase Postgres lưu dữ l
 Realtime Broadcast báo có thay đổi. Socket.IO/Express vẫn hoạt động khi chạy
 local.
 
+**Quản lý người biểu quyết:** thao tác thêm/xóa được bảo vệ bằng quyền admin.
+Supabase lưu PIN dưới dạng PBKDF2 hash có salt riêng. Không commit danh sách
+hoặc PIN thật vào repository.
+
 **Giới hạn frontend:** Supabase Storage hiện phục vụ `.html` với MIME
 `text/plain` và sandbox CSP. Vì vậy public bucket không thể làm website cho app
 này, dù các object đã upload và backend hoạt động. GitHub Pages được cấu hình

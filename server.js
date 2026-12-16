@@ -4,6 +4,7 @@ const path = require('path');
 const express = require('express');
 const cookieParser = require('cookie-parser');
 const jwt = require('jsonwebtoken');
+const { randomUUID } = require('crypto');
 const http = require('http');
 const { Server } = require('socket.io');
 const ExcelJS = require('exceljs');
@@ -30,6 +31,14 @@ function ensureDirectoryExists(dirPath) {
   if (!fs.existsSync(dirPath)) {
     fs.mkdirSync(dirPath, { recursive: true });
   }
+}
+
+function saveVoters(voters) {
+  const tempFile = `${VOTERS_FILE}.${process.pid}.${randomUUID()}.tmp`;
+  ensureDirectoryExists(path.dirname(VOTERS_FILE));
+  fs.writeFileSync(tempFile, `${JSON.stringify(voters, null, 2)}\n`, 'utf-8');
+  fs.renameSync(tempFile, VOTERS_FILE);
+  VOTERS = voters;
 }
 
 let writeJsonQueue = Promise.resolve();
@@ -293,6 +302,7 @@ function publicState() {
     currentDoc: doc,
     tally: doc ? tallyFor(doc.id) : { yes: 0, no: 0, blank: 0, total: 0 },
     totalVoters: VOTERS.length,
+    voters: VOTERS.map(voter => ({ id: voter.id, name: voter.name })),
     votedList,
     unvotedList,
     history: DB.documents.map(d => ({
@@ -335,9 +345,55 @@ app.get('/api/voters', (req, res) => {
   res.json(VOTERS.map(v => ({ id: v.id, name: v.name })));
 });
 
+app.post('/api/admin/voters', requireAdmin, (req, res) => {
+  const name = String((req.body || {}).name || '').trim();
+  const pin = String((req.body || {}).pin || '').trim();
+  if (!name || name.length > 100) {
+    return res.status(400).json({ error: 'Tên phải có từ 1 đến 100 ký tự' });
+  }
+  if (!/^\d{4}$/.test(pin)) {
+    return res.status(400).json({ error: 'Mã PIN phải gồm đúng 4 chữ số' });
+  }
+  if (VOTERS.some(voter => normalizeVoterName(voter.name) === normalizeVoterName(name))) {
+    return res.status(409).json({ error: 'Tên này đã có trong danh sách' });
+  }
+
+  const voter = { id: randomUUID(), name, pin };
+  try {
+    saveVoters([...VOTERS, voter]);
+    io.emit('state', publicState());
+    return res.status(201).json({ id: voter.id, name: voter.name });
+  } catch (error) {
+    console.error('[VOTERS] Không thể lưu danh sách người biểu quyết:', error);
+    return res.status(500).json({ error: 'Không thể lưu danh sách người biểu quyết' });
+  }
+});
+
+app.delete('/api/admin/voters/:voterId', requireAdmin, (req, res) => {
+  const voterId = String(req.params.voterId || '').trim();
+  const voter = VOTERS.find(item => String(item.id) === voterId);
+  if (!voter) return res.status(404).json({ error: 'Không tìm thấy người biểu quyết' });
+
+  try {
+    saveVoters(VOTERS.filter(item => String(item.id) !== voterId));
+    for (const socket of io.sockets.sockets.values()) {
+      if (socket.data.user.role === 'voter' && String(socket.data.user.id) === voterId) {
+        socket.emit('voter:removed');
+        socket.disconnect(true);
+      }
+    }
+    io.emit('state', publicState());
+    return res.json({ id: voterId });
+  } catch (error) {
+    console.error('[VOTERS] Không thể lưu danh sách người biểu quyết:', error);
+    return res.status(500).json({ error: 'Không thể lưu danh sách người biểu quyết' });
+  }
+});
+
 // Đăng nhập admin
 app.post('/api/login/admin', (req, res) => {
   const { password } = req.body || {};
+  if (!ADMIN_PASSWORD) return res.status(503).json({ error: 'Chưa cấu hình ADMIN_PASSWORD' });
   if (password !== ADMIN_PASSWORD) return res.status(401).json({ error: 'Sai mat khau' });
   const token = signToken({ role: 'admin' });
   res.json({ token, name: 'Quản trị viên' });
@@ -487,6 +543,11 @@ io.use((socket, next) => {
 });
 
 io.on('connection', (socket) => {
+  if (socket.data.user.role === 'voter' && !VOTERS.some(voter => String(voter.id) === String(socket.data.user.id))) {
+    socket.emit('voter:removed');
+    socket.disconnect(true);
+    return;
+  }
   socket.emit('state', publicState());
 
   // ----- Admin: tạo công văn mới, mở biểu quyết -----
@@ -571,6 +632,11 @@ io.on('connection', (socket) => {
   // ----- Voter: bỏ phiếu -----
   socket.on('voter:vote', async (payload) => {
     if (socket.data.user.role !== 'voter') return;
+    if (!VOTERS.some(voter => String(voter.id) === String(socket.data.user.id))) {
+      socket.emit('voter:removed');
+      socket.disconnect(true);
+      return;
+    }
     const doc = currentDoc();
     if (!doc || doc.status !== 'open') return;
     const choice = payload && payload.choice;

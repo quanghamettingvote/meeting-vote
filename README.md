@@ -8,8 +8,8 @@ dùng Express + Socket.IO.
 
 - **Quản trị viên**: đưa công văn ra biểu quyết, xem kết quả trực tiếp, kết
   thúc phiên để chốt kết quả, xuất báo cáo Excel (.xlsx).
-- **Người biểu quyết**: chỉ những người có tên trong `config/voters.json` mới
-  được vote (có thể thêm mã PIN 4 số để tránh giả mạo). Mỗi người chỉ tính 1
+- **Người biểu quyết**: chỉ những người có tên trong danh sách mới được vote;
+  đăng nhập bằng mã PIN 4 số. Mỗi người chỉ tính 1
   phiếu cho mỗi công văn.
 - **Màn hình kết quả**: chế độ chỉ xem, dùng để chiếu lên máy chiếu, không
   cần đăng nhập.
@@ -25,8 +25,8 @@ cp .env.example .env
 cp config/voters.example.json config/voters.json
 ```
 
-Mở `.env` và đổi:
-- `ADMIN_PASSWORD` — mật khẩu đăng nhập quản trị viên
+Mở `.env` và đặt:
+- `ADMIN_PASSWORD` — mật khẩu đăng nhập quản trị viên; không có mật khẩu mặc định
 - `SESSION_SECRET` — chuỗi bí mật ngẫu nhiên, dài (dùng để ký token đăng nhập)
 
 Mở `config/voters.json` và nhập danh sách người được phép biểu quyết:
@@ -38,8 +38,9 @@ Mở `config/voters.json` và nhập danh sách người được phép biểu q
 ]
 ```
 
-`pin` là tuỳ chọn — nếu bỏ trống hoặc xoá field `pin`, người đó chỉ cần chọn
-tên là vào được (phù hợp họp nội bộ ít rủi ro).
+Mã PIN phải gồm 4 chữ số. Khi chạy local, quản trị viên có thể thêm hoặc xóa
+người trong khung **Quản lý danh sách người biểu quyết**; thay đổi được lưu vào
+`config/voters.json`.
 
 Chạy server:
 
@@ -57,15 +58,21 @@ vì Supabase Storage sandbox HTML. Site dự kiến tại
 https://caoduy1602.github.io/meeting-vote/ sau khi GitHub Actions hoàn tất.
 Xem [DEPLOY_SUPABASE.md](DEPLOY_SUPABASE.md) để biết cấu hình.
 
+Danh sách người biểu quyết có thể được quản lý từ miền quản trị ở local và
+cloud mode. PIN mới được lưu dưới dạng PBKDF2 hash khi dùng Supabase. Không
+commit danh sách người biểu quyết hoặc PIN thật lên repository.
+
 ## Bảo mật cần lưu ý trước khi dùng thật
 
-- Đổi `ADMIN_PASSWORD` và `SESSION_SECRET` mặc định — không dùng giá trị mẫu.
+- Đặt `ADMIN_PASSWORD` và `SESSION_SECRET` riêng cho môi trường triển khai.
 - Chỉ chia sẻ link "màn hình chiếu" công khai; link chính vẫn nên qua HTTPS
   nội bộ nếu họp có nội dung nhạy cảm.
 - Cân nhắc thêm mã PIN cho từng người trong `voters.json` nếu muốn chống giả
   mạo danh tính khi biểu quyết.
 - File `data/data.json` chứa toàn bộ lịch sử biểu quyết — sao lưu định kỳ
   nếu cần giữ hồ sơ lâu dài.
+- `config/voters.json` và `data/*.json` được giữ local; không đưa danh sách/PIN
+  hay lịch sử biểu quyết thật lên GitHub.
 
 ## Cấu trúc thư mục
 

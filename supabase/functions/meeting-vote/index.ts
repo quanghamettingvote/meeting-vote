@@ -14,7 +14,7 @@ const database = databaseUrl ? postgres(databaseUrl, { max: 1, prepare: false })
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, apikey, content-type',
-  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
   'Access-Control-Expose-Headers': 'X-Meeting-Vote-Site-Proxy'
 };
 
@@ -191,6 +191,7 @@ function publicState(state: ReturnType<typeof normalizeState>, voters: Array<Rec
     currentDoc: doc,
     tally: doc ? tallyFor(state, String(doc.id)) : { yes: 0, no: 0, blank: 0, total: 0 },
     totalVoters: voters.length,
+    voters: voters.map(voter => ({ id: voter.id, name: voter.name })),
     votedList,
     unvotedList,
     history: state.documents.map((document: Record<string, unknown>) => ({
@@ -574,6 +575,46 @@ async function handleRequest(request: Request) {
     });
   }
 
+  if (request.method === 'POST' && route === '/api/admin/voters') {
+    await requireRole(request, 'admin');
+    const name = String(payload?.name || '').trim();
+    const pin = String(payload?.pin || '').trim();
+    if (!name || name.length > 100) throw new HttpError(400, 'Tên phải có từ 1 đến 100 ký tự');
+    if (!/^\d{4}$/.test(pin)) throw new HttpError(400, 'Mã PIN phải gồm đúng 4 chữ số');
+
+    return withConnection(async connection => {
+      const voters = await readVoters(connection);
+      if (voters.some(voter => normalizeVoterName(voter.name) === normalizeVoterName(name))) {
+        throw new HttpError(409, 'Tên này đã có trong danh sách');
+      }
+
+      const id = `v_${crypto.randomUUID()}`;
+      const pinSalt = bytesToHex(crypto.getRandomValues(new Uint8Array(16)));
+      const pinHash = await hashPin(pin, pinSalt);
+      await connection.queryObject`
+        INSERT INTO public.meeting_vote_voters (id, name, pin_salt, pin_hash)
+        VALUES (${id}, ${name}, ${pinSalt}, ${pinHash})
+      `;
+      await broadcastState();
+      return jsonResponse({ id, name }, 201);
+    });
+  }
+
+  if (request.method === 'DELETE' && route.startsWith('/api/admin/voters/')) {
+    await requireRole(request, 'admin');
+    const voterId = route.slice('/api/admin/voters/'.length).trim();
+    if (!voterId) throw new HttpError(400, 'Thiếu mã người biểu quyết');
+
+    return withConnection(async connection => {
+      const deleted = await connection.queryObject`
+        DELETE FROM public.meeting_vote_voters WHERE id = ${voterId} RETURNING id
+      `;
+      if (!deleted.rows.length) throw new HttpError(404, 'Không tìm thấy người biểu quyết');
+      await broadcastState();
+      return jsonResponse({ id: voterId });
+    });
+  }
+
   if (request.method === 'GET' && route === '/api/state') {
     return withConnection(async connection => {
       const { state } = await readState(connection);
@@ -585,6 +626,10 @@ async function handleRequest(request: Request) {
   if (request.method === 'GET' && route === '/api/voter/status') {
     const user = await requireRole(request, 'voter');
     return withConnection(async connection => {
+      const voters = await readVoters(connection);
+      if (!voters.some(voter => voter.id === String(user.id))) {
+        throw new HttpError(401, 'Người biểu quyết không còn trong danh sách');
+      }
       const { state } = await readState(connection);
       return jsonResponse(voterStatus(state, String(user.id)));
     });

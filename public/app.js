@@ -1,5 +1,6 @@
 const app = document.getElementById('app');
-const supabaseConfig = window.MEETING_VOTE_CONFIG || null;
+const isLocalhost = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
+const supabaseConfig = isLocalhost ? null : (window.MEETING_VOTE_CONFIG || null);
 const supabaseClient = supabaseConfig && window.supabase
   ? window.supabase.createClient(supabaseConfig.url, supabaseConfig.publishableKey)
   : null;
@@ -163,6 +164,13 @@ function connectSocket() {
   socket = io({ auth: { token: session.token } });
   socket.on('connect_error', () => {
     clearSession();
+    renderRoleSelect();
+  });
+  socket.on('voter:removed', () => {
+    clearSession();
+    socket.disconnect();
+    socket = null;
+    alert('Bạn đã bị xóa khỏi danh sách người biểu quyết.');
     renderRoleSelect();
   });
   socket.on('state', (state) => {
@@ -415,6 +423,7 @@ function renderAdmin() {
   const templates = latestState.templates || [];
   const votedList = latestState.votedList || [];
   const unvotedList = latestState.unvotedList || [];
+  const allVoters = latestState.voters || [];
 
   app.innerHTML = `
     <div class="topbar"><span>MIỀN <span class="who">QUẢN TRỊ</span></span><span class="link-back" id="back">← Đăng xuất</span></div>
@@ -486,6 +495,27 @@ function renderAdmin() {
               ${unvotedList.length ? unvotedList.map(item => `<div class="vote-list-item"><div class="vote-list-name">${escapeHtml(item.name)}</div></div>`).join('') : '<div class="empty">Tất cả đã tham gia.</div>'}
             </div>
           </div>
+          <div class="admin-vote-list voter-management">
+            <h3><span class="admin-vote-list-title">Quản lý danh sách người biểu quyết</span><span class="vote-count">${allVoters.length}</span></h3>
+            <div class="voter-management-list">
+              ${allVoters.length ? allVoters.map(item => `
+                <div class="vote-list-item voter-management-item">
+                  <div class="vote-list-name">${escapeHtml(item.name)}</div>
+                  <button class="btn btn-danger btn-small delete-voter" data-voter-id="${escapeHtml(String(item.id))}" data-voter-name="${escapeHtml(item.name)}">Xóa</button>
+                </div>
+              `).join('') : '<div class="empty">Danh sách hiện chưa có người.</div>'}
+            </div>
+            <div class="voter-add-form">
+              <label for="new-voter-name">Thêm người biểu quyết</label>
+              <input type="text" id="new-voter-name" maxlength="100" placeholder="Họ và tên">
+              <label for="new-voter-pin">Mã PIN (4 chữ số)</label>
+              <div class="voter-add-row">
+                <input type="password" id="new-voter-pin" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="••••">
+                <button class="btn btn-primary btn-small" id="add-voter-btn">Thêm người</button>
+              </div>
+              <div class="err" id="voter-management-error" aria-live="polite"></div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -539,6 +569,58 @@ function renderAdmin() {
       void runAction('admin:deleteTemplate', '/api/admin/delete-template', { templateId });
     };
   });
+  document.querySelectorAll('.delete-voter').forEach(btn => {
+    btn.onclick = async () => {
+      const voterId = btn.getAttribute('data-voter-id');
+      const voterName = btn.getAttribute('data-voter-name') || 'người này';
+      if (!voterId || !confirm(`Xóa ${voterName} khỏi danh sách? Phiếu đã ghi nhận sẽ được giữ lại.`)) return;
+      try {
+        const response = await apiFetch(`/api/admin/voters/${encodeURIComponent(voterId)}`, {
+          method: 'DELETE',
+          headers: { Authorization: 'Bearer ' + session.token }
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Không thể xóa người biểu quyết');
+      } catch (error) {
+        alert(error.message || 'Không thể xóa người biểu quyết');
+      }
+    };
+  });
+  const addVoterBtn = document.getElementById('add-voter-btn');
+  if (addVoterBtn) addVoterBtn.onclick = async () => {
+    const nameInput = document.getElementById('new-voter-name');
+    const pinInput = document.getElementById('new-voter-pin');
+    const errorEl = document.getElementById('voter-management-error');
+    const name = nameInput.value.trim();
+    const pin = pinInput.value.trim();
+    errorEl.textContent = '';
+    if (!name) {
+      errorEl.textContent = 'Vui lòng nhập họ tên.';
+      return;
+    }
+    if (!/^\d{4}$/.test(pin)) {
+      errorEl.textContent = 'Mã PIN phải gồm đúng 4 chữ số.';
+      return;
+    }
+    addVoterBtn.disabled = true;
+    try {
+      const response = await apiFetch('/api/admin/voters', {
+        method: 'POST',
+        headers: {
+          Authorization: 'Bearer ' + session.token,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ name, pin })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Không thể thêm người biểu quyết');
+      nameInput.value = '';
+      pinInput.value = '';
+    } catch (error) {
+      errorEl.textContent = error.message || 'Không thể thêm người biểu quyết';
+      addVoterBtn.disabled = false;
+    }
+  };
   const saveTemplateBtn = document.getElementById('save-template-btn');
   if (saveTemplateBtn) saveTemplateBtn.onclick = () => {
     const title = document.getElementById('template-title').value.trim();
